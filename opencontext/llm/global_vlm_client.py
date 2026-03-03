@@ -114,6 +114,8 @@ class GlobalVLMClient:
     def generate_with_messages(
         self, messages: list, enable_executor: bool = True, max_calls: int = 5, **kwargs
     ):
+        if self._vlm_client is None:
+            raise RuntimeError("VLM client not initialized. Please configure vlm_model in settings.")
         response = self._vlm_client.generate_with_messages(messages, **kwargs)
         call_count = 0
         while enable_executor:
@@ -176,6 +178,8 @@ class GlobalVLMClient:
     async def generate_with_messages_async(
         self, messages: list, enable_executor: bool = True, max_calls: int = 5, **kwargs
     ):
+        if self._vlm_client is None:
+            raise RuntimeError("VLM client not initialized. Please configure vlm_model in settings.")
         response = await self._vlm_client.generate_with_messages_async(messages, **kwargs)
         call_count = 0
         while enable_executor:
@@ -243,6 +247,8 @@ class GlobalVLMClient:
         Returns:
             Raw LLM response object, including possible tool_calls
         """
+        if self._vlm_client is None:
+            raise RuntimeError("VLM client not initialized. Please configure vlm_model in settings.")
         response = await self._vlm_client.generate_with_messages_async(
             messages, tools=tools, **kwargs
         )
@@ -252,6 +258,8 @@ class GlobalVLMClient:
         """
         Agent-specific streaming generation method
         """
+        if self._vlm_client is None:
+            raise RuntimeError("VLM client not initialized. Please configure vlm_model in settings.")
         async for chunk in self._vlm_client._openai_chat_completion_stream_async(
             messages, tools=tools, **kwargs
         ):
@@ -286,7 +294,7 @@ class GlobalVLMClient:
 
 
 def is_initialized() -> bool:
-    return GlobalVLMClient.get_instance()._auto_initialized
+    return GlobalVLMClient.get_instance()._vlm_client is not None
 
 
 def generate_with_messages(

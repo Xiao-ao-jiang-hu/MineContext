@@ -475,21 +475,12 @@ class LLMClient:
                     return False, "Chat model returned empty response"
 
             elif self.llm_type == LLMType.EMBEDDING:
-                # Test with a simple text
-                if self.provider == LLMProvider.DOUBAO.value:
-                    response = self.client.multimodal_embeddings.create(
-                        model=self.model, input=[{"type": "text", "text": "test"}]
-                    )
-                    if response.data and response.data.embedding:
-                        return True, "Embedding model validation successful"
-                    else:
-                        return False, "Embedding model returned empty response"
+                # Reuse _request_embedding so the same client/branch logic is used
+                embedding = self._request_embedding("test")
+                if embedding and len(embedding) > 0:
+                    return True, "Embedding model validation successful"
                 else:
-                    response = self.client.embeddings.create(model=self.model, input=["test"])
-                    if response.data and len(response.data) > 0 and response.data[0].embedding:
-                        return True, "Embedding model validation successful"
-                    else:
-                        return False, "Embedding model returned empty response"
+                    return False, "Embedding model returned empty response"
             else:
                 return False, f"Unsupported LLM type: {self.llm_type}"
 

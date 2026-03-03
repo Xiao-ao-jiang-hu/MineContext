@@ -64,6 +64,7 @@ const AIAssistant: FC<AIAssistantProps> = (props) => {
     sendMessage,
     stopStreaming,
     clearChat,
+    clearStreamingState,
     setChatState,
     messageId: currentMessageId
   } = useChatStream()
@@ -81,6 +82,15 @@ const AIAssistant: FC<AIAssistantProps> = (props) => {
       }))
     }
   })
+
+  // Switch to a historical conversation: reset any live-stream state first so the
+  // generating spinner/disabled-input from the previous session doesn't bleed over.
+  const handleSwitchConversation = useMemoizedFn((newConversationId: number) => {
+    setConversationId(newConversationId)
+    clearStreamingState()
+    getConversationMessages(newConversationId)
+  })
+
   useEffect(() => {
     if (initConversationId) {
       getConversationMessages(initConversationId)
@@ -225,7 +235,10 @@ const AIAssistant: FC<AIAssistantProps> = (props) => {
         onClose={onClose}
         startNewConversation={startNewConversation}
         conversationId={conversationId || -1}
-        handleGetMessages={getConversationMessages}
+        handleGetMessages={handleSwitchConversation}
+        onConversationDeleted={(deletedId) => {
+          if (conversationId === deletedId) startNewConversation()
+        }}
         pageName={pageName}
       />
 
@@ -259,11 +272,10 @@ const AIAssistant: FC<AIAssistantProps> = (props) => {
                 key={index}
                 className={`flex bg-white w-full select-text ${msg.role === 'user' ? 'justify-end' : 'justify-start w-full'}`}>
                 <div
-                  className={`px-4 py-3 rounded-xl leading-6 relative select-text ${
-                    msg.role === 'user'
+                  className={`px-4 py-3 rounded-xl leading-6 relative select-text ${msg.role === 'user'
                       ? 'bg-blue-50 text-white rounded-br-sm'
                       : 'bg-transparent w-full text-gray-800 rounded-bl-sm'
-                  }`}>
+                    }`}>
                   {msg.role === 'assistant' ? (
                     <MarkdownContent content={msg.content} />
                   ) : (

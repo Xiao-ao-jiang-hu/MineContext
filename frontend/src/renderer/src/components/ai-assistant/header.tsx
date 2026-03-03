@@ -12,10 +12,11 @@ export interface AIAssistantHeaderProps {
   startNewConversation: () => void
   conversationId: number
   handleGetMessages?: (conversationId: number) => void
+  onConversationDeleted?: (id: number) => void
   pageName: string
 }
 const AIAssistantHeader: FC<AIAssistantHeaderProps> = (props) => {
-  const { onClose, startNewConversation, handleGetMessages, pageName } = props
+  const { onClose, startNewConversation, handleGetMessages, onConversationDeleted, pageName } = props
   const {
     runAsync: getConversationList,
     data: conversationList,
@@ -70,6 +71,7 @@ const AIAssistantHeader: FC<AIAssistantHeaderProps> = (props) => {
               handleGetMessages={selectConversation}
               onConversationUpdate={getConversationList}
               refreshConversationList={refreshConversationList}
+              onConversationDeleted={onConversationDeleted}
             />
           }
           trigger={['click']}

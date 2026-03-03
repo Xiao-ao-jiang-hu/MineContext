@@ -7,10 +7,11 @@ export interface ChatHistoryListProps {
   handleGetMessages?: (e: MouseEvent, conversationId: number) => void
   onConversationUpdate?: () => void
   refreshConversationList?: () => void
+  onConversationDeleted?: (id: number) => void
 }
 
 const ChatHistoryList: FC<ChatHistoryListProps> = (props) => {
-  const { conversationList, refreshConversationList, handleGetMessages } = props
+  const { conversationList, refreshConversationList, handleGetMessages, onConversationDeleted } = props
 
   if (conversationList.length === 0) {
     return (
@@ -21,17 +22,18 @@ const ChatHistoryList: FC<ChatHistoryListProps> = (props) => {
     )
   }
   return (
-    <div className="w-[270px] h-[70%] p-[8px]">
+    <div className="w-[270px] p-[8px]">
       <div className="text-[14px] leading-[22px] text-[#0c0d0e] font-medium mb-[8px] px-[12px] py-[2px]">
         Recent chats
       </div>
-      <div className="overflow-x-hidden overflow-y-auto max-h-[calc(100vh_-_400px)]">
+      <div className="overflow-x-hidden overflow-y-auto max-h-[calc(100vh_-_260px)]">
         {conversationList.map((conversation) => (
           <ChatHistoryListItem
             conversation={conversation}
             key={conversation.id}
             refreshConversationList={refreshConversationList}
             handleGetMessages={handleGetMessages}
+            onConversationDeleted={onConversationDeleted}
           />
         ))}
       </div>

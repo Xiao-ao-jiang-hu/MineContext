@@ -316,6 +316,7 @@ function killProcessByPort(port: number) {
 export async function ensureBackendRunning(mainWindow: BrowserWindow) {
   if (actuallyDev && !serverRunInFrontend) {
     safeLog.log('Development mode: Backend should be running separately')
+    setBackendStatus('running') // Assume the externally-started backend is ready
     return
   }
 

@@ -326,12 +326,20 @@ export const useChatStream = () => {
     setStreamingMessage(null)
   }, [dispatch])
 
+  // Reset streaming state when switching conversations (does NOT abort background generation)
+  const clearStreamingState = useCallback(() => {
+    setStreamingMessage(null)
+    currentStreamingId.current = null
+    setChatState((prev) => ({ ...prev, isLoading: false, error: undefined, messages: [] }))
+  }, [])
+
   return {
     ...chatState,
     streamingMessage,
     sendMessage,
     clearChat,
     stopStreaming,
+    clearStreamingState,
     setChatState
   }
 }

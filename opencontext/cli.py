@@ -8,6 +8,8 @@ Command-line interface - provides the entry point for command-line tools
 """
 
 import argparse
+import os
+import signal
 import sys
 import time
 from contextlib import asynccontextmanager
@@ -107,6 +109,57 @@ _setup_static_files()
 app.include_router(api_router)
 
 
+def _free_port(port: int) -> None:
+    """Kill any process currently listening on the given port."""
+    try:
+        import socket
+        # Quick check: is the port actually in use?
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            s.settimeout(0.5)
+            if s.connect_ex(('127.0.0.1', port)) != 0:
+                return  # port is free, nothing to do
+    except Exception:
+        return
+
+    killed = False
+    try:
+        if sys.platform == 'win32':
+            import subprocess
+            result = subprocess.run(
+                ['netstat', '-ano'],
+                capture_output=True, text=True
+            )
+            for line in result.stdout.splitlines():
+                if f':{port} ' in line and 'LISTENING' in line:
+                    parts = line.split()
+                    pid = int(parts[-1])
+                    if pid and pid != os.getpid():
+                        logger.warning(f"Port {port} occupied by PID {pid}, killing...")
+                        subprocess.run(['taskkill', '/F', '/PID', str(pid)],
+                                       capture_output=True)
+                        time.sleep(0.3)
+                        killed = True
+                        break
+        else:
+            import subprocess
+            result = subprocess.run(
+                ['lsof', '-ti', f'tcp:{port}'],
+                capture_output=True, text=True
+            )
+            for pid_str in result.stdout.strip().splitlines():
+                pid = int(pid_str.strip())
+                if pid and pid != os.getpid():
+                    logger.warning(f"Port {port} occupied by PID {pid}, killing...")
+                    os.kill(pid, signal.SIGTERM)
+                    time.sleep(0.3)
+                    killed = True
+    except Exception as e:
+        logger.warning(f"Could not free port {port}: {e}")
+
+    if killed:
+        time.sleep(0.5)  # give OS time to fully release the socket
+
+
 def start_web_server(
     context_lab_instance: OpenContext,
     host: str,
@@ -125,6 +178,9 @@ def start_web_server(
     """
     global _config_path
     _config_path = config_path
+
+    # Kill any process already listening on this port so we don't get EADDRINUSE
+    _free_port(port)
 
     if workers > 1:
         logger.info(f"Starting with {workers} worker processes")

@@ -13,10 +13,11 @@ export interface ChatHistoryListItemProps {
   conversation: any
   refreshConversationList?: () => void
   handleGetMessages?: (e: MouseEvent, conversationId: number) => void
+  onConversationDeleted?: (id: number) => void
 }
 
 const ChatHistoryListItem: FC<ChatHistoryListItemProps> = (props) => {
-  const { conversation, refreshConversationList, handleGetMessages } = props
+  const { conversation, refreshConversationList, handleGetMessages, onConversationDeleted } = props
   const [renameVisible, setRenameVisible] = useState(false)
   const [form] = Form.useForm()
   const dispatch = useAppDispatch()
@@ -26,17 +27,19 @@ const ChatHistoryListItem: FC<ChatHistoryListItemProps> = (props) => {
   const isGenerating = backgroundGeneratingConversations.includes(conversation.id)
 
   const { run: updateConversationTitle } = useRequest(conversationService.updateConversationTitle, { manual: true })
-  const { run: deleteConversation } = useRequest(conversationService.deleteConversation, { manual: true })
+  const { runAsync: deleteConversation } = useRequest(conversationService.deleteConversation, { manual: true })
   const handleDelete = useMemoizedFn(async () => {
     // Add your delete logic here
     Modal.confirm({
       title: 'Delete chat?',
       content: 'Do you want to delete this chat? It cannot be restored after deletion',
       okText: 'Delete',
-      onOk: () => {
-        deleteConversation(conversation.id)
+      onOk: async () => {
+        await deleteConversation(conversation.id)
         // Sync Redux state so the sidebar removes this item immediately
         dispatch(deleteConversationAction(conversation.id))
+        // Notify parent to reset if this was the active conversation
+        onConversationDeleted?.(conversation.id)
         refreshConversationList?.()
       }
     })

@@ -7,7 +7,7 @@ import path from 'path'
 
 export const isPackaged = app.isPackaged
 export const actuallyDev = isDev && !isPackaged
-export const serverRunInFrontend = true // true means the python server is packaged into the frontend and can be started and debugged like in a real environment
+export const serverRunInFrontend = false // false = dev mode: connect to externally started backend (python opencontext/cli.py start)
 
 // Dynamically get the resources path
 export function getResourcesPath(): string {
